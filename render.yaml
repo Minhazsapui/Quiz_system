@@ -1,0 +1,155 @@
+#### Render.com manifest for deploying this Laravel app
+# Customize the values below (APP_KEY, DB_*, APP_URL, etc.) in the Render dashboard
+# or replace placeholders here with the correct secrets. This file defines:
+# - a Web Service that runs the Laravel app
+# - an optional Worker to process queues
+# - a Cron Job to run the scheduler
+
+services:
+  - type: web
+    name: quiz-system-web
+    env: php
+    region: oregon
+    branch: main
+    plan: starter
+    buildCommand: |
+      # install PHP deps, build frontend assets
+      composer install --no-interaction --optimize-autoloader --no-dev
+      php artisan key:generate || true
+      npm ci
+      npm run build
+      # optionally run migrations (remove if you prefer manual migration)
+      # php artisan migrate --force
+    startCommand: |
+      # Serve the Laravel public directory on the provided $PORT
+      php -S 0.0.0.0:$PORT -t public
+    envVars:
+      - key: APP_NAME
+        value: 'QuizSystem'
+      - key: APP_ENV
+        value: production
+      - key: APP_KEY
+        value: 'REPLACE_WITH_APP_KEY_BASE64'
+      - key: APP_DEBUG
+        value: 'false'
+      - key: APP_URL
+        value: 'https://example.com'
+      - key: LOG_CHANNEL
+        value: stack
+
+      # Database (set these as Render secrets)
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        value: 'REPLACE_DB_HOST'
+      - key: DB_PORT
+        value: '5432'
+      - key: DB_DATABASE
+        value: 'REPLACE_DB_NAME'
+      - key: DB_USERNAME
+        value: 'REPLACE_DB_USERNAME'
+      - key: DB_PASSWORD
+        value: 'REPLACE_DB_PASSWORD'
+
+      # Cache / Queue / Session
+      - key: CACHE_DRIVER
+        value: file
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: SESSION_DRIVER
+        value: cookie
+      - key: SESSION_LIFETIME
+        value: '120'
+
+      # Mail (set as secrets in Render)
+      - key: MAIL_MAILER
+        value: smtp
+      - key: MAIL_HOST
+        value: 'REPLACE_MAIL_HOST'
+      - key: MAIL_PORT
+        value: '587'
+      - key: MAIL_USERNAME
+        value: 'REPLACE_MAIL_USERNAME'
+      - key: MAIL_PASSWORD
+        value: 'REPLACE_MAIL_PASSWORD'
+      - key: MAIL_ENCRYPTION
+        value: tls
+      - key: MAIL_FROM_ADDRESS
+        value: 'noreply@example.com'
+      - key: MAIL_FROM_NAME
+        value: 'QuizSystem'
+
+      # Optional: frontend dev host or Vite variables
+      - key: VITE_APP_URL
+        value: 'https://example.com'
+
+  - type: worker
+    name: quiz-system-worker
+    env: php
+    region: oregon
+    branch: main
+    plan: starter
+    buildCommand: |
+      composer install --no-interaction --optimize-autoloader --no-dev
+    startCommand: |
+      php artisan queue:work --sleep=3 --tries=3 --timeout=90
+    envVars:
+      - key: APP_NAME
+        value: 'QuizSystem'
+      - key: APP_ENV
+        value: production
+      - key: APP_KEY
+        value: 'REPLACE_WITH_APP_KEY_BASE64'
+      - key: APP_DEBUG
+        value: 'false'
+      - key: APP_URL
+        value: 'https://example.com'
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        value: 'REPLACE_DB_HOST'
+      - key: DB_PORT
+        value: '5432'
+      - key: DB_DATABASE
+        value: 'REPLACE_DB_NAME'
+      - key: DB_USERNAME
+        value: 'REPLACE_DB_USERNAME'
+      - key: DB_PASSWORD
+        value: 'REPLACE_DB_PASSWORD'
+
+cronJobs:
+  - name: laravel-scheduler
+    schedule: "0 * * * *" # run hourly; change as needed
+    command: php artisan schedule:run
+    shell: true
+    # The cron job uses the same repository and branch by default; set env vars as needed
+    envVars:
+      - key: APP_NAME
+        value: 'QuizSystem'
+      - key: APP_ENV
+        value: production
+      - key: APP_KEY
+        value: 'REPLACE_WITH_APP_KEY_BASE64'
+      - key: APP_DEBUG
+        value: 'false'
+      - key: APP_URL
+        value: 'https://example.com'
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        value: 'REPLACE_DB_HOST'
+      - key: DB_PORT
+        value: '5432'
+      - key: DB_DATABASE
+        value: 'REPLACE_DB_NAME'
+      - key: DB_USERNAME
+        value: 'REPLACE_DB_USERNAME'
+      - key: DB_PASSWORD
+        value: 'REPLACE_DB_PASSWORD'
+
+# Notes:
+# - Replace placeholder values with real secrets or configure them in the Render dashboard
+#   (recommended) rather than committing secrets into the repo.
+# - If you use MySQL, change DB_CONNECTION/db port accordingly.
+# - For a more robust production setup consider serving via a dedicated PHP/FPM + webserver
+#   (e.g. using a Dockerfile) rather than the built-in PHP dev server.

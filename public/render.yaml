@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: quiz-system
+    runtime: docker
+    repo: https://github.com/Minhazsapui/Quiz_system
+    plan: free
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_KEY
+        sync: false
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        value:${RENDER_EXTERNAL_URL}
+      - key: DB_DATABASE
+        value: laravel
+      - key: DB_USERNAME
+        value: root
+      - key: DB_PASSWORD
+        value: 
